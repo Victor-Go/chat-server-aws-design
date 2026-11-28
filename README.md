@@ -1,6 +1,6 @@
 # Chat Server on AWS: System Design
 
-A private, end-to-end encrypted chat service (text, voice messages, images, groups, voice calls) running on AWS serverless in Hong Kong (`ap-east-1`). This repository documents how it is built and why. The source code is private. This is the design, written for engineers who want to see the reasoning.
+A private, end-to-end encrypted chat service (text, voice messages, images, groups, voice calls) running on AWS serverless in Hong Kong (`ap-east-1`). This repository documents how it is built and why. The server source is private; the web client is open source at [chat-front](https://github.com/Victor-Go/chat-front). This is the design, written for engineers who want to see the reasoning.
 
 The interesting part is not the feature list. It is the set of constraints the service lives under, and how each one is held by construction rather than by hope:
 
