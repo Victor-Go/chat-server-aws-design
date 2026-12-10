@@ -104,6 +104,7 @@ Every call a stranger can make costs work, except `GET /health` and asking for a
 | **Invites** | Registration is by invitation. Every invite works once, lasts at most 30 days, and is stored as a hash. The invite is checked **before** the handle, so someone without an invite cannot probe which names exist. |
 | **Per-person limits** | 30,000 messages a month, a monthly file byte quota, a stored favourite-file quota, at most 5 sockets (a sixth replaces the oldest), at most 9 call invites a minute, text ≤ 1024 characters, files ≤ 512 KiB. |
 | **Groups are invisible** | No directory and no self-join. Anything about a group a caller is not in answers 403/404. |
+| **Deleting in a group** | The owner (or a moderating administrator) can stop ordinary members from deleting messages, their own included. The whole delete request is refused, its files too: the server cannot tell which file a message shows. |
 | **Code names** | An administrator can give a person a code name that replaces their handle for everyone else, so two clients introduced here never learn each other's real handle. The real handle of such a person cannot be found by lookup. |
 
 ## Who the caller is (client address)
