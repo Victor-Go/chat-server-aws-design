@@ -54,7 +54,7 @@ flowchart LR
     JOBS -. "read-only metrics" .-> CW
 ```
 
-Voice-call audio never touches AWS: it flows browser to browser over WebRTC. AWS only relays the small signalling frames.
+Voice-call audio flows browser to browser over WebRTC, in calls of up to four people (a mesh, one connection per pair), and AWS only relays the small signalling frames. A pair with no direct path sends its audio through the WebSocket API and Lambda instead, on a separately capped route.
 
 ## The documents
 
@@ -73,7 +73,7 @@ Voice-call audio never touches AWS: it flows browser to browser over WebRTC. AWS
 |---|---|
 | Compute | 3 Lambda functions, Go on `arm64` (Graviton), one code base |
 | Database | 2 DynamoDB tables + 1 index, **provisioned** 25 RCU + 25 WCU in total (the free tier) |
-| Throttles | HTTP API 10 req/s (burst 10), WebSocket API 10 msg/s (burst 10) |
+| Throttles | HTTP API 10 req/s (burst 10), WebSocket API 10 msg/s (burst 10), its call-audio route 8 msg/s (burst 16) |
 | Message | ≤ 1024 characters; ≤ 30,000 per person per month |
 | Files | ≤ 512 KiB each, per-person monthly byte quota, 30-day retention |
 | Groups | ≤ 32 members, invisible to non-members |

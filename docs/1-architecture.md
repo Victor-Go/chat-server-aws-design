@@ -14,7 +14,7 @@
 | Component | Role | Why this choice |
 |---|---|---|
 | **API Gateway HTTP API** | Every REST call (accounts, vault, contacts, history, groups, files, management) | Cheapest managed HTTP front, stage-level throttling, access logs with no query strings |
-| **API Gateway WebSocket API** | Live traffic: send, push, read marks, heartbeat, call signalling | Managed connections. The server pushes with `PostToConnection`, so no server keeps a socket open |
+| **API Gateway WebSocket API** | Live traffic: send, push, read marks, heartbeat, call signalling, and call audio when there is no direct path | Managed connections. The server pushes with `PostToConnection`, so no server keeps a socket open |
 | **Lambda `api`** (512 MB) | The HTTP routes | 512 MB because a proof-of-work check is 16 Argon2id hashes of 8 MiB each, and Lambda CPU scales with memory |
 | **Lambda `ws`** (256 MB) | `$connect`, `$disconnect`, `$default` frames | Small frames, small function |
 | **Lambda `jobs`** (256 MB) | The 5-minute sweep, daily jobs, the AWS usage collector, the operator task | **No public address** and a role of its own (see [Security](2-security.md)) |

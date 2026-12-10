@@ -48,9 +48,9 @@ Each line is a limit multiplied by a price. A month is 2,592,000 seconds. Prices
 | S3 storage | per-person monthly byte quota (≤ 256 MB), 33-day expiry, stored favourite quota (≤ 100 MB) | 100 people: about 35 GB | ≈ 1 USD |
 | CloudWatch Logs | 10 req/s × one short access-log line, 7-day retention | ≈ 8 GB ingested | ≈ 5 USD |
 | CloudWatch metrics and alarms | about 28 metrics a day, 6 alarms (free tier is 10) | | < 1 USD |
-| Voice call audio | browser to browser, never through AWS | | 0 |
+| Voice call audio with no direct path | 8 msg/s on its own route, 1000 ten-minute tickets a month | 20.7 M frames in, 14.4 M out | ≤ 63 USD |
 
-The request-driven lines together come to roughly 75 to 90 USD at a sustained flood at the throttle, all month. Normal use is inside the free tier.
+The request-driven lines together come to roughly 75 to 90 USD at a sustained flood at the throttle, all month, and the call-audio route adds at most about 63 USD. Normal use is inside the free tier.
 
 ### Files and signed URLs
 
@@ -58,7 +58,20 @@ A signed S3 address is a bearer token: until it expires, it can be used as often
 
 ### Voice calls
 
-Audio never touches AWS. An optional TURN relay for strict NATs is designed to cap itself: `max-bps` per allocation and a total bandwidth quota set the most it can move in a month (2 Mbit/s for a month is about 650 GB, which fits the ceiling on a fixed-price instance). Only people allowed to call get relay credentials, each for one hour.
+A call has up to four people and is a **mesh**: every two people have their own WebRTC connection, so the server stays stateless and only ever relays a small signalling frame from one person to one other (a contact). Each connection's description carries its candidates, so a pair costs two to four frames: a call of two is about 4 to 8 frames, a call of four about 30. The one limit that matters is the WebSocket API's throttle, which is for everybody together, so the clients start pairs as people answer instead of all at once. Ringing somebody costs one counter write, and a person can ring nine people a minute.
+
+**When a pair has no direct path** (strict NATs, some mobile networks), its audio goes over the WebSocket API and Lambda. Lambda cannot be a TURN server (it accepts no UDP and cannot listen), so the browsers do it themselves: 250 ms pieces of 16 kHz ADPCM, a played-out delay of about half a second. Forwarding touches no database: the server seals a ten-minute ticket naming the other person's socket, and a frame is forwarded on the ticket alone. One frame serves up to three listeners, so a speaker is 4 frames a second whatever the size of the call. Two caps bound the cost: the route's own throttle (8 a second for everybody) and 1000 tickets a calendar month, which limit forwarding to 600,000 seconds. A relayed call of two costs about 0.10 USD an hour. Prices used (ap-east-1, 2026-12-10): 1.265 USD a million WebSocket messages, 0.28 USD a million Lambda requests, 0.12 USD a GB out.
+
+An optional TURN server of our own, with a lower delay, is designed to cap itself: `max-bps` per allocation and a total bandwidth quota set the most it can move in a month (2 Mbit/s for a month is about 650 GB, which fits the ceiling on a fixed-price instance). Only people allowed to call get relay credentials, each for one hour. Each pair is its own allocation, so the per-user allocation quota is 6 (a call of four holds three per person).
+
+What a group call adds to the relay's bytes, worst case, with every pair relayed (a voice is about 60 kbit/s on the wire, about 26 MB an hour each way):
+
+| Call | Voices through the relay | Per hour of call |
+|---|---|---|
+| 2 people | 2 | about 52 MB |
+| 4 people | 12 (each of four sends to three) | about 310 MB |
+
+Per person-hour that is three times a call of two. At about 20 person-hours a month the worst case is about 1.6 GB, and the usual case (10 to 20 % of pairs have no direct path) is 0.1 to 0.3 GB: under 0.15 USD, inside the instance's transfer allowance. The caps are unchanged; they allow about three calls of four, fully relayed, at the same moment.
 
 ## The capacity budget
 
