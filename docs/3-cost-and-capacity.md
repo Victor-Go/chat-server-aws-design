@@ -119,6 +119,7 @@ Read cost is **measured per route** in production: every `GetItem` and `Query` o
 - A transaction costs **twice** the units of its items. Write units are booked per route from `ReturnConsumedCapacity` on every commit, so the expensive routes are visible.
 - **Large blobs are not in the database.** A 350 KB file as a transaction would be about 700 write units, against 18 provisioned per second. Files go to S3.
 - **Fan-out is queued.** Telling 32 group members that a group was dissolved costs 4 units each. It goes through a queue row worked off 5 people per step, so a burst never exceeds the table's capacity.
+- **Read marks in a group cost no extra write.** Where each member has read to is already kept for the unread count, so showing it adds only pushes: one to a member whose view of the others moved, none when a later reader reaches a message someone has already read. A position only moves forward and never past the last message, so the pushes are bounded by the number of messages (and a group has at most 32 members).
 - **Usage figures never write once per event.** Each instance collects in memory and flushes at the end of a request, paced by a token bucket (a burst of 5, then one every 10 seconds). A flood of refused requests moves the write rate by at most 6 a minute per instance, however many requests it is. A failed flush is **not retried**: a throttling table must not be asked again.
 - **Errors write nothing about their caller.** Otherwise an attacker could spend write capacity by causing errors.
 
