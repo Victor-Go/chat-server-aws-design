@@ -32,7 +32,7 @@ The four structural caps:
 3. **Counters checked in the same unit of work** that allows the action: messages per month, file bytes per month, stored favourite-file bytes. Past the counter the call is refused and nothing is transferred.
 4. **A floor on counted size.** A request for 1 byte counts as at least 4 KiB, so a byte quota cannot be turned into millions of tiny objects.
 
-**The shared notebook adds no cost line.** A page is a row in the existing `main` table (no new table, no extra capacity, no object storage). A save is about 10 write units (a transaction counts double) and counts as one message of the sender's month, so the monthly limit and the provisioned capacity bound it; past either the answer is a refusal or `busy`, never a larger bill. A chat holds at most 20 pages, and the queue that deletes a removed chat's pages does at most 50 deletions (about 500 write units) a run.
+**The shared notebook adds no cost line.** A page is a row in the existing `main` table (no new table, no extra capacity, no object storage). A save is about 12 write units (a transaction counts double) and counts as one message of the sender's month, so the monthly limit and the provisioned capacity bound it; past either the answer is a refusal or `busy`, never a larger bill. A chat holds at most 20 pages, and the queue that deletes a removed chat's pages does at most 50 deletions (about 500 write units) a run.
 
 ## The worst-case table
 
