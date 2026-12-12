@@ -80,6 +80,7 @@ stateDiagram-v2
 |---|---|---|
 | `FILEQ` (files of a deleted conversation) | 50 objects | Objects are deleted **first**, records and the row after. A failed S3 call leaves everything for the next run. Downloads are refused as soon as the conversation is gone. |
 | `FAVQ` (favourites of a removed chat) | 40 favourites, 5 steps a run | Objects first, then records. Each deletion writes a marker, so every device learns of it on its next sync. |
+| `NOTEQ` (shared notebook of a removed chat) | 10 pages, 5 steps a run | The row goes in the same commit as the last pages; a repeat finds nothing. Conversation ids are never reused, so a row cannot delete a later chat's pages. |
 | `GNOTE` (notices of a dissolved group) | 5 people | The messages are sent and the row is shortened in one commit: nobody is told twice or skipped, whatever fails or runs at the same time. |
 | Account deletion | 15 chats per run | The account is marked `deleting` first (it can no longer act), then every step is idempotent. |
 | Data migration | a few accounts per run | `SYS.Schema` records the last finished migration. A new database starts at the newest number. |

@@ -34,7 +34,7 @@ flowchart TB
         C5["Management lock: step-up with password every 5 idle minutes"]
     end
     subgraph L4["Data"]
-        D1["Ciphertext only: messages, files, vault, group keys"]
+        D1["Ciphertext only: messages, files, vault, group keys, notebook pages"]
         D2["OPAQUE: no password-equivalent stored"]
         D3["No backups, 30-day retention, epoch keys destroyed"]
     end
@@ -61,7 +61,7 @@ flowchart LR
 - **A message needs two secrets to open**: the chat or group key (the users can destroy it by removing the contact or group) and the week's epoch constant (the server destroys it on schedule). Either side can make old messages unreadable.
 - **Vault records** are encrypted one by one with AAD `userId ‖ recordId ‖ version`, so the server cannot swap one record for another.
 - **Groups** rotate to a new key generation when a member leaves or is removed. Each member receives the key wrapped to their identity key.
-- Nothing is written to cookies, `localStorage`, IndexedDB or the Cache API. Keys live in memory for the session.
+- Nothing is written to cookies, `localStorage`, `sessionStorage`, IndexedDB or the Cache API. Keys and the session token live only in the page's memory, so reloading or closing the page signs out, and nothing left on the disk opens anything.
 
 ## Authentication: OPAQUE
 
@@ -90,6 +90,7 @@ sequenceDiagram
 - **Unknown handles get a fake, stable response**, and failures are counted for them too: the API never reveals whether an account exists.
 - **One session per account.** A new sign-in ends every older session and closes their sockets with a final `bye` frame.
 - Sessions are 256-bit random tokens. Only the hash is stored. Idle expiry is refreshed only by real user activity (heartbeats do not count), with a 12-hour absolute lifetime.
+- **A lock ends the session on the server.** When the page locks (idle timeout, signing out, the page being left) it sends a logout without waiting for the answer (`keepalive`), so a session that no page can use again does not stay alive for the server's idle time. If the request is lost, the idle time ends it.
 - **Step-up proofs.** Changing the password, deleting the account, unlocking the management pages and wiping everything each need a fresh OPAQUE exchange, which yields a single-use, purpose-bound proof valid for 2 minutes.
 
 ## Proof of work and abuse controls

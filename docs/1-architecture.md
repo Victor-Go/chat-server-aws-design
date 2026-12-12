@@ -60,7 +60,7 @@ erDiagram
     MESSAGE ||--|| DEDUPE_MARK : "conv + clientMsgId"
     USER ||--o{ MONTHLY_COUNT : "messages, file bytes"
     FILE_RECORD ||--|| S3_OBJECT : "files/id"
-    QUEUE_ROW }o--|| CONVERSATION : "FILEQ, FAVQ, GNOTE"
+    QUEUE_ROW }o--|| CONVERSATION : "FILEQ, FAVQ, NOTEQ, GNOTE"
 ```
 
 Messages live in `main`, not in their own table, so that one transaction can write **the message, the conversation counter, the de-duplication marker and the sender's monthly count** together.
@@ -125,6 +125,12 @@ sequenceDiagram
 
 The quota counts the size when the address is issued, so an upload that never happens still counts. The signature fixes the length, so only exactly `size` bytes are accepted. Large pictures are stored as one object of two sealed parts (preview, then full picture), so a chat bubble downloads only the preview with an HTTP `Range` request.
 
+## The shared notebook of a 1:1 chat
+
+Every 1:1 chat has a small notebook both people can edit: at most 20 pages, each one row of the `main` table (`NOTE#<conversation>` / page id) holding about 4 KiB of ciphertext, with no expiry. The browser derives a page key from the chat key (HKDF-SHA256 with a random salt per save) and seals the page with AES-256-GCM, binding the conversation id, the page id and the new version into the authenticated data, so the server stores bytes it cannot read and a page cannot be moved to another place. Writes use the same optimistic version check as the vault: a stale write is refused with the stored version and ciphertext, and the page then offers the person "keep mine" or "use theirs". A save or a delete pushes a small notice to the other person in the same unit of work, and that page alone is read again. A group chat has no notebook.
+
+Removing a contact deletes the first five pages with the chat and queues the rest (`NOTEQ`, below); deleting an account queues the notebook of each of its chats. A new chat between the same two people has a new conversation id, so an old notebook can never reappear.
+
 ## Background work
 
 ```mermaid
@@ -134,6 +140,7 @@ flowchart LR
     SW --> Q2["Finish account deletions<br/>(15 chats per run)"]
     SW --> Q3["File queue FILEQ<br/>delete objects, 50 per step"]
     SW --> Q4["Favourite queue FAVQ<br/>40 per step, 5 steps a run"]
+    SW --> Q4b["Notebook queue NOTEQ<br/>10 pages per step, 5 steps a run"]
     SW --> Q5["Group notices GNOTE<br/>5 people per step"]
     SW --> Q6["Data migration<br/>a few accounts per run"]
     SW --> Q7["AWS usage snapshot<br/>daily or on request"]

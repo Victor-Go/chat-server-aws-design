@@ -32,6 +32,8 @@ The four structural caps:
 3. **Counters checked in the same unit of work** that allows the action: messages per month, file bytes per month, stored favourite-file bytes. Past the counter the call is refused and nothing is transferred.
 4. **A floor on counted size.** A request for 1 byte counts as at least 4 KiB, so a byte quota cannot be turned into millions of tiny objects.
 
+**The shared notebook adds no cost line.** A page is a row in the existing `main` table (no new table, no extra capacity, no object storage). A save is about 10 write units (a transaction counts double) and counts as one message of the sender's month, so the monthly limit and the provisioned capacity bound it; past either the answer is a refusal or `busy`, never a larger bill. A chat holds at most 20 pages, and the queue that deletes a removed chat's pages does at most 50 deletions (about 500 write units) a run.
+
 ## The worst-case table
 
 Each line is a limit multiplied by a price. A month is 2,592,000 seconds. Prices are reference figures of the order AWS lists. Hong Kong is somewhat dearer than US regions, and the figures are re-checked whenever a limit is raised.
@@ -121,6 +123,7 @@ Read cost is **measured per route** in production: every `GetItem` and `Query` o
 - **Fan-out is queued.** Telling 32 group members that a group was dissolved costs 4 units each. It goes through a queue row worked off 5 people per step, so a burst never exceeds the table's capacity.
 - **Read marks in a group cost no extra write.** Where each member has read to is already kept for the unread count, so showing it adds only pushes: one to a member whose view of the others moved, none when a later reader reaches a message someone has already read. A position only moves forward and never past the last message, so the pushes are bounded by the number of messages (and a group has at most 32 members).
 - **Usage figures never write once per event.** Each instance collects in memory and flushes at the end of a request, paced by a token bucket (a burst of 5, then one every 10 seconds). A flood of refused requests moves the write rate by at most 6 a minute per instance, however many requests it is. A failed flush is **not retried**: a throttling table must not be asked again.
+- **Activity is written at most every 30 seconds per session.** The page reports activity at most once a minute; the server writes it at most once every 30 seconds per session and answers the rest without writing, and there is one session per account, so a signed-in caller who sends it in a loop cannot use up the short-lived table's write capacity.
 - **Errors write nothing about their caller.** Otherwise an attacker could spend write capacity by causing errors.
 
 ```mermaid
