@@ -15,6 +15,7 @@ flowchart LR
         ST["STAT#day: counters (ADD)"]
         SQ["STATQ#day: units per route"]
         SR["STATR#day: recent refusals<br/>per instance, 8 kinds"]
+        SP["STATP: paths no route answered<br/>one item under 4 KB"]
         AW["AWSSTAT: one snapshot<br/>of AWS usage"]
     end
     subgraph Pages["Management pages"]
@@ -24,8 +25,9 @@ flowchart LR
         S4["Audit log"]
     end
     EV -->|"token-bucket flush"| ST & SQ & SR
+    EV -->|"merge, 1 a minute per instance,<br/>200 a day in all"| SP
     J["jobs function<br/>(read-only metrics role)"] -->|"daily or on request"| AW
-    ST & SQ & SR --> S1
+    ST & SQ & SR & SP --> S1
     AW --> S2
 ```
 
@@ -33,6 +35,7 @@ flowchart LR
 
 - Kept in the database, summed across all function instances, for the last 7 UTC days.
 - **They cannot be grown by an attacker.** Routes are recorded as registered patterns (`/vault/:id`), never raw paths. An unmatched path is recorded as "(no route)". An instance counts at most 60 kinds of refusal and puts the rest under "other". The recent-refusals list holds each kind once, with a count, so a flood of the same refusal is one line.
+- **The paths a scanner asks for** (the ones no route answered) are kept in a separate list, because the counters above deliberately never hold a path. It is one item in the `main` table with a list of strings, oldest first, cut to under 4 KB, so a write is 4 write units and a read 0.5 read units (DynamoDB charges the whole item, so the size is the cost). Each path is the path only (no query string), at most 128 bytes, shown as plain text; a new one pushes the oldest out and a repeat is ignored. Writes are bounded three ways: an instance queues at most 16 and writes at most once a minute after merging into what is stored (nothing new, no write); the item counts its own writes and allows 200 a day in all; and the write is conditional on the version read, so two instances cannot overwrite each other. Worst case 800 write units a day whatever is sent, on capacity that is already provisioned. The item expires 7 days after its last write.
 - **`readCost` and `writeCost`** list the DynamoDB units each route used. This is the first place to look before tuning anything (see [Cost](3-cost-and-capacity.md)).
 - Normal operation (`stepup_required`, `conflict`) is not counted.
 
