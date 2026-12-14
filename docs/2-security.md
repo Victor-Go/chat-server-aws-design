@@ -129,6 +129,7 @@ Every call a stranger can make costs work, except `GET /health` and asking for a
 | **Deleting in a group** | The owner (or a moderating administrator) can stop ordinary members from deleting messages, their own included. The whole delete request is refused, its files too: the server cannot tell which file a message shows. |
 | **Read marks in a group** | A message shows as read once any one other member has read it. The server tells a member only that the position moved: never who read, and never how many. A member who left no longer counts. |
 | **Code names** | An administrator can give a person a code name that replaces their handle for everyone else, so two clients introduced here never learn each other's real handle. The real handle of such a person cannot be found by lookup. |
+| **Who administers** | An ordinary account learns only of the administrator every new account starts with, of administrators among its contacts and of those in a group with it. Administrators see them all. |
 
 ## Who the caller is (client address)
 
