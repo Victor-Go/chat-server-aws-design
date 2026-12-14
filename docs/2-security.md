@@ -176,7 +176,7 @@ flowchart LR
 
 ## The operator path
 
-Creating administrators, changing their titles and deleting an administrator are not API calls. They are events sent to the `jobs` function with `lambda:InvokeFunction`, so they are not reachable from the internet at all: only an AWS identity holding the `operator` policy can send them.
+Creating administrators, changing their titles, deleting an administrator, letting a locked account sign in again and wiping everything from outside the app are not API calls. They are events sent to the `jobs` function with `lambda:InvokeFunction`, so they are not reachable from the internet at all: only an AWS identity holding the `operator` policy can send them.
 
 ```mermaid
 sequenceDiagram

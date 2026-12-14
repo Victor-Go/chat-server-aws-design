@@ -111,4 +111,4 @@ flowchart LR
 
 ## The operator's toolbox
 
-A small script sends operator events to the `jobs` function (see [Security](2-security.md)): make an administrator invite, list or revoke them, list administrators, change a title, delete an account (two-step, with a typed confirmation), run a migration to the end. Everything else is in the app's management pages, behind permissions and the management lock.
+A small script sends operator events to the `jobs` function (see [Security](2-security.md)): make an administrator invite, list or revoke them, list administrators, change a title, delete an account (two-step, with a typed confirmation), let a locked account sign in again, wipe everything (with a typed confirmation), run a migration to the end. Unlocking and wiping are also Terraform actions, which run only when named. Everything else is in the app's management pages, behind permissions and the management lock.

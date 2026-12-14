@@ -74,7 +74,7 @@ The status bar tells the person exactly which side is reachable:
 
 ## Moving users to new lanes without a rebuild
 
-When a name is blocked, a new one is added and published as a **signed address list**:
+When a name is blocked, a new one is added and published as a **signed address list**. The phone app, which cannot be redeployed, trusts that list by its signature alone, keeps the newest one, fetches it again when the server cannot be reached, and can be given it by hand as one pasted line:
 
 ```mermaid
 sequenceDiagram
