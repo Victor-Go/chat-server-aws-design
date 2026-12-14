@@ -105,6 +105,15 @@ The web page stores nothing. The Android app may be continued with a 6-digit cod
 - A session opened with the code has no administrator power. A password sign-in anywhere, a password change, a forced sign-out or a suspension ends the registration.
 - The app locks when the screen locks, when it is left, and after 5 idle minutes; screenshots are blocked.
 
+### Alerts while the app is locked
+
+There is no push service. A locked phone holds one WebSocket that can only say that a message arrived or that somebody is calling.
+
+- The ticket for it is asked with a signature of the phone's hardware key, without the code, and each request must be newer than the last one taken. The socket can read nothing and send nothing but a ping.
+- It lasts as long as the sign-in's term: past it, nothing is sent even on a socket still open, and whatever ends the sign-in closes it.
+- A message says only that there is one. The frames that make a call ring are passed on so the app can answer once unlocked.
+- What it gives away: whoever holds the phone sees that messages and calls arrive.
+
 ## Proof of work and abuse controls
 
 Every call a stranger can make costs work, except `GET /health` and asking for a challenge.
