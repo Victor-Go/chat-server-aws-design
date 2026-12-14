@@ -93,6 +93,18 @@ sequenceDiagram
 - **A lock ends the session on the server.** When the page locks (idle timeout, signing out, the page being left) it sends a logout without waiting for the answer (`keepalive`), so a session that no page can use again does not stay alive for the server's idle time. If the request is lost, the idle time ends it.
 - **Step-up proofs.** Changing the password, deleting the account, unlocking the management pages and wiping everything each need a fresh OPAQUE exchange, which yields a single-use, purpose-bound proof valid for 2 minutes.
 
+## The phone app: a short code, checked by the server
+
+The web page stores nothing. The Android app may be continued with a 6-digit code after a password sign-in, for a term the person picks (1 to 14 days) that use never extends.
+
+- The phone keeps no code and nothing a code can be checked against. What it sends is the code stretched with Argon2id and then keyed by an HMAC key that never leaves the hardware keystore.
+- The server checks every code and counts in the same transaction as the answer, so parallel guesses are each counted once. The fifth wrong one destroys the registration.
+- Local data opens only with a random share the server releases after a right code **and** a key of that phone. A copy of the database or of the phone alone opens nothing.
+- Each request is signed with a key of the phone, and an unsigned one is not counted: knowing a device id does not let anybody use up the tries.
+- A retry of the same entry after a lost answer is not counted twice.
+- A session opened with the code has no administrator power. A password sign-in anywhere, a password change, a forced sign-out or a suspension ends the registration.
+- The app locks when the screen locks, when it is left, and after 5 idle minutes; screenshots are blocked.
+
 ## Proof of work and abuse controls
 
 Every call a stranger can make costs work, except `GET /health` and asking for a challenge.
