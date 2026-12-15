@@ -215,4 +215,4 @@ Terraform refers to parameter **names**, never values, so no secret ever lands i
 - Logs keep **no bodies, passwords, tokens or tickets**, and are kept 7 days.
 - The WebSocket ticket travels in the URL, so API Gateway access logs leave out the query string, and the WebSocket stage logs nothing.
 - The HTTP access log records method, path, caller address and user agent for every call, on purpose: it is the one place where the source of a burst of 404s or 429s can be found. Errors write **nothing** about the caller to the database, so an attacker cannot spend the table's write capacity by causing errors.
-- The database keeps only the last 10 distinct sign-in addresses of each person, written with a successful sign-in.
+- The database keeps only the last 10 sign-in records of each person (address, user agent and what the client says about itself: its version, language, time zone and screen size), one per address and client, written in the same transaction as a successful sign-in, in an item of their own so that the record read by every request stays small. They are shown to management and decide nothing; there is no fingerprinting and no location.
