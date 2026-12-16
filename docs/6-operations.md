@@ -86,7 +86,7 @@ Six CloudWatch alarms (the free tier allows ten): errors and throttles for each 
 | Job | When | What |
 |---|---|---|
 | `sweep` | every 5 minutes | close sockets of ended sessions, finish account deletions, work the file, favourite and group-notice queues, run data migrations, collect the AWS snapshot when due, start daily jobs that are due |
-| `retention` | daily | expired invites, destroy epoch constants past 37 days, clean transient data, remove favourite uploads nobody claimed within a day, recount the audit log |
+| `retention` | daily | expired invites, clean transient data, remove favourite uploads nobody claimed within a day, recount the audit log |
 | `deletions` | daily | finish interrupted account deletions |
 | `files` | daily | remove orphaned favourite objects older than two days, recount every person's favourites and correct drift (logged) |
 
