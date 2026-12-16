@@ -36,7 +36,7 @@ flowchart TB
     subgraph L4["Data"]
         D1["Ciphertext only: messages, files, vault, group keys, notebook pages"]
         D2["OPAQUE: no password-equivalent stored"]
-        D3["No backups, 30-day retention, epoch keys destroyed"]
+        D3["No backups, 30-day retention"]
     end
     L1 --> L2 --> L3 --> L4
 ```
@@ -51,14 +51,12 @@ flowchart LR
     EK -->|"wraps"| MK["Vault master key MK<br/>32 random bytes"]
     MK -->|"HKDF per record<br/>AES-256-GCM"| VR["Vault records:<br/>identity private key,<br/>contacts, chat keys,<br/>group keys, favourites"]
     VR --> CK["Chat key / group key"]
-    EP["Week's epoch constant<br/>(held by the server,<br/>destroyed after 37 days)"] --> SK
-    CK --> SK["Per-message subkey<br/>HKDF(key, epoch ‖ salt)"]
-    SK -->|"AES-256-GCM<br/>AAD: version, epoch,<br/>conv, sender, msg id,<br/>key generation"| CT["Message ciphertext"]
+    CK --> SK["Per-message subkey"]
+    SK -->|"AES-256-GCM<br/>AAD: conv, sender, msg id,<br/>key generation"| CT["Message ciphertext"]
 ```
 
 - **Identity keys** are X-Wing (X25519 + ML-KEM-768), a hybrid post-quantum KEM, used to wrap chat and group keys for a recipient.
 - **Every message** gets a fresh subkey, so random nonces are safe. The AAD binds the ciphertext to its conversation, sender, message id and key generation, so it cannot be replayed elsewhere.
-- **A message needs two secrets to open**: the chat or group key (the users can destroy it by removing the contact or group) and the week's epoch constant (the server destroys it on schedule). Either side can make old messages unreadable.
 - **Vault records** are encrypted one by one with AAD `userId ‖ recordId ‖ version`, so the server cannot swap one record for another.
 - **Groups** rotate to a new key generation when a member leaves or is removed. Each member receives the key wrapped to their identity key.
 - Nothing is written to cookies, `localStorage`, `sessionStorage`, IndexedDB or the Cache API. Keys and the session token live only in the page's memory, so reloading or closing the page signs out, and nothing left on the disk opens anything.
