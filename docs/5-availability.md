@@ -34,7 +34,7 @@ flowchart LR
 ```
 
 - The server does not care which lane a request used. A session works on all of them, and a WebSocket ticket issued on any API lane is good on any WebSocket lane.
-- The same page build is served from **three independent static hosts**. Nothing in a copy is bound to its origin (sessions and keys live in memory), so signing in on another copy is just a normal sign-in.
+- The same page build is served from **three independent static hosts**. Nothing in a copy is bound to its origin (sessions and usable keys live in memory), so signing in on another copy is just a normal sign-in.
 - API Gateway cannot serve an HTTP API and a WebSocket API on one domain name, so every domain carries two host names, `api.` and `ws.`.
 
 ## Failover in the client
