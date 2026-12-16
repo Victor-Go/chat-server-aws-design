@@ -78,7 +78,7 @@ Voice-call audio flows browser to browser over WebRTC, in calls of up to four pe
 | Files | ≤ 512 KiB each, per-person monthly byte quota, 30-day retention |
 | Groups | ≤ 32 members, invisible to non-members |
 | Logs | 7 days, no bodies, no tokens |
-| Tests | 143 Go unit test functions, a black-box contract suite run against both an in-memory simulator and the Go server (including against real DynamoDB), and 19 infrastructure guard tests over the Terraform |
+| Tests | 186 Go unit test functions, a black-box contract suite run against both an in-memory simulator and the Go server (including against real DynamoDB), and 20 infrastructure guard tests over the Terraform |
 
 ## Design principles
 
