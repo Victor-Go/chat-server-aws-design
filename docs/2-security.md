@@ -88,17 +88,19 @@ sequenceDiagram
 - **OPAQUE (RFC 9807)**, ristretto255 + SHA-512 + 3DH, Argon2id stretching on the client. The server never sees the password and stores nothing a stolen database could be brute-forced against offline.
 - The credential identifier is the immutable random `userId`, so a rename never forces a password reset.
 - **Unknown handles get a fake, stable response**, and failures are counted for them too: the API never reveals whether an account exists.
-- **One session per account.** A new sign-in ends every older session and closes their sockets with a final `bye` frame.
+- **One session per account.** The account's record names the one session that counts, written in the same transaction as the sign-in, so overlapping sign-ins cannot leave two. A new sign-in ends the older session and closes its sockets with a final `bye` frame.
 - Sessions are 256-bit random tokens. Only the hash is stored. Idle expiry is refreshed only by real user activity (heartbeats do not count), with a 12-hour absolute lifetime.
 - **A lock ends the session on the server.** When the page locks (idle timeout, signing out, the page being left) it sends a logout without waiting for the answer (`keepalive`), so a session that no page can use again does not stay alive for the server's idle time. If the request is lost, the idle time ends it.
 - **Step-up proofs.** Changing the password, deleting the account, unlocking the management pages and wiping everything each need a fresh OPAQUE exchange, which yields a single-use, purpose-bound proof valid for 2 minutes.
 
-## The phone app: a short code, checked by the server
+## Coming back with a short code, checked by the server
 
-The web page stores nothing. The Android app may be continued with a 6-digit code after a password sign-in, for a term the person picks (1 to 14 days) that use never extends.
+After a password sign-in the Android app and the web page may be continued with a 6-digit code, for a term the person picks (1 to 14 days) that use never extends. An account has one such registration. The web page keeps its registration, with non-extractable WebCrypto keys, in the memory of the open tab only: it still stores nothing, and a reload asks for the password. What follows describes the phone; the server's rules are the same for both.
+
+- Registering needs more than a session token: a single-use ticket from that password sign-in, or the password proved again (older app versions may still register right after a password sign-in).
 
 - The phone keeps no code and nothing a code can be checked against. What it sends is the code stretched with Argon2id and then keyed by an HMAC key that never leaves the hardware keystore.
-- The server checks every code and counts in the same transaction as the answer, so parallel guesses are each counted once. The fifth wrong one destroys the registration.
+- The server checks every code and counts in the same transaction as the answer, so parallel guesses are each counted once. The third wrong one destroys the registration.
 - Local data opens only with a random share the server releases after a right code **and** a key of that phone. A copy of the database or of the phone alone opens nothing.
 - Each request is signed with a key of the phone, and an unsigned one is not counted: knowing a device id does not let anybody use up the tries.
 - A retry of the same entry after a lost answer is not counted twice.
