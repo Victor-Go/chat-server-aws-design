@@ -61,7 +61,7 @@ flowchart LR
 - **A message needs two secrets to open**: the chat or group key (the users can destroy it by removing the contact or group) and the week's epoch constant (the server destroys it on schedule). Either side can make old messages unreadable.
 - **Vault records** are encrypted one by one with AAD `userId ‖ recordId ‖ version`, so the server cannot swap one record for another.
 - **Groups** rotate to a new key generation when a member leaves or is removed. Each member receives the key wrapped to their identity key.
-- Nothing is written to cookies, `localStorage`, `sessionStorage`, IndexedDB or the Cache API. Keys and the session token live only in the page's memory, so reloading or closing the page signs out, and nothing left on the disk opens anything.
+- Nothing is written to cookies, `localStorage`, `sessionStorage` or the Cache API, and the session token and every usable key live only in memory: reloading or closing the page ends the session. IndexedDB is used only for a sign-in that is continued with a short code (below), and holds nothing that opens without the server.
 
 ## Authentication: OPAQUE
 
@@ -96,7 +96,7 @@ sequenceDiagram
 
 ## Coming back with a short code, checked by the server
 
-After a password sign-in the Android app and the web page may be continued with a 6-digit code, for a term the person picks (1 to 14 days) that use never extends. An account has one such registration. The web page keeps its registration, with non-extractable WebCrypto keys, in the memory of the open tab only: it still stores nothing, and a reload asks for the password. What follows describes the phone; the server's rules are the same for both.
+After a password sign-in the Android app and the web page may be continued with a 6-digit code, for a term the person picks (1 to 14 days) that use never extends. An account has one such registration. The web page keeps its registration in IndexedDB, with non-extractable WebCrypto keys where the phone has its hardware keystore. What follows describes the phone; the server's rules are the same for both.
 
 - Registering needs more than a session token: a single-use ticket from that password sign-in, or the password proved again. A single-use ticket only makes the first registration; replacing one takes the password.
 
@@ -107,6 +107,16 @@ After a password sign-in the Android app and the web page may be continued with 
 - A retry of the same entry after a lost answer is not counted twice.
 - A session opened with the code has no administrator power. A password sign-in anywhere, a password change, a forced sign-out or a suspension ends the registration.
 - The app locks when the screen locks, when it is left, and after 5 idle minutes; screenshots are blocked.
+
+### What is kept between unlocks
+
+A client that is continued with a code keeps what it has read, so that an unlock fetches only what changed: with nothing changed it is three requests.
+
+- Everything kept is encrypted under a random data key, record names included. Messages, pictures and recordings stay the ciphertext that came from the server and are opened only for showing.
+- The data key is stored only wrapped, under the server's share and the device's non-exportable key. It is unwrapped into memory after a right code and forgotten at every lock, so a killed process or a power cut is the same as a lock.
+- The share is replaced at every unlock without touching the data. The client stores a wrap for the next share before it asks for the replacement and deletes the old wrap only after the server confirms; the server deletes the old share only on proof that the client holds the new one. An interruption at any step leaves a pair that opens, and a copy of the storage from before a replacement opens nothing.
+- Whatever ends the sign-in deletes the share in the same transaction, and the end of the term deletes it within minutes. A local deletion that fails leaves bytes that do not open.
+- What this gives up: somebody with the device and the code can read what was deleted elsewhere since the device last unlocked.
 
 ### Alerts while the app is locked
 
