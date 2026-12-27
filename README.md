@@ -1,6 +1,6 @@
 # Chat Server on AWS: System Design
 
-A private, end-to-end encrypted chat service (text, voice messages, images, groups, voice calls, a shared notebook in every 1:1 chat) running on AWS serverless in Hong Kong (`ap-east-1`). This repository documents how it is built and why. The server source is private; the web client is open source at [chat-front](https://github.com/Victor-Go/chat-front). This is the design, written for engineers who want to see the reasoning.
+A private, end-to-end encrypted chat service (text, voice messages, images, files, groups, voice calls, a shared notebook in every 1:1 chat) running on AWS serverless in Hong Kong (`ap-east-1`). This repository documents how it is built and why. The server source is private; the web client is open source at [chat-front](https://github.com/Victor-Go/chat-front). This is the design, written for engineers who want to see the reasoning.
 
 The interesting part is not the feature list. It is the set of constraints the service lives under, and how each one is held by construction rather than by hope:
 
@@ -75,7 +75,7 @@ Voice-call audio flows browser to browser over WebRTC, in calls of up to four pe
 | Database | 2 DynamoDB tables + 1 index, **provisioned** 25 RCU + 25 WCU in total (the free tier) |
 | Throttles | HTTP API 10 req/s (burst 10), WebSocket API 10 msg/s (burst 10), its call-audio route 10 msg/s (burst 20) |
 | Message | ≤ 1024 characters; ≤ 30,000 per person per month |
-| Files | ≤ 512 KiB each, per-person monthly byte quota, 30-day retention |
+| Files | voice and images ≤ 512 KiB, sent files (also when saved with favourites) ≤ 2 MB, per-person monthly byte quota, 30-day retention |
 | Groups | ≤ 32 members, invisible to non-members |
 | Logs | 7 days, no bodies, no tokens |
 | Tests | 203 Go unit test functions, a black-box contract suite run against both an in-memory simulator and the Go server (including against real DynamoDB), and 20 infrastructure guard tests over the Terraform |

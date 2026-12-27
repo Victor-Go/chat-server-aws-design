@@ -4,7 +4,7 @@
 
 ## Goals and scope
 
-- A private chat for a small, invited group of people: 1:1 chats, groups of up to 32, text, voice messages, images, favourites, voice calls.
+- A private chat for a small, invited group of people: 1:1 chats, groups of up to 32, text, voice messages, images, files, favourites, voice calls.
 - End-to-end encrypted. The server routes and stores ciphertext.
 - Runs on AWS serverless with **no idle cost** and a **hard ceiling** on the worst-case bill.
 - Reachable from networks where a single domain or IP range may be blocked.
@@ -21,7 +21,7 @@
 | **EventBridge Scheduler** | Starts `jobs` every 5 minutes | One clock. Daily jobs run when they are 24 hours past their last run |
 | **DynamoDB `main`** | Users, vault records, contacts, groups and wrapped keys, messages, invites, configuration, audit log, queues, usage figures | Provisioned capacity: overload throttles instead of billing |
 | **DynamoDB `ephemeral`** | Sessions, proof-of-work challenges, WebSocket tickets, login-failure counters, connections | Everything has a TTL. Kept apart so short-lived churn never competes with user data for capacity |
-| **S3 files bucket** | Encrypted voice messages and images, files saved with favourites | Large blobs (up to 512 KiB) would cost about 700 write units each as a database transaction |
+| **S3 files bucket** | Encrypted voice messages, images and sent files, files saved with favourites | Large blobs (up to 2 MB) would cost up to about 2,000 write units each as a database transaction |
 | **SSM Parameter Store** | OPAQUE server keys, proxy and origin verification secrets | SecureString, read by the functions at start. Never in Terraform state |
 | **CloudWatch** | Logs (7 days), 6 alarms, metrics for the usage page | Inside the free tier (10 alarms) |
 
@@ -114,7 +114,7 @@ sequenceDiagram
     participant D as DynamoDB
     participant S as S3
 
-    C->>C: Encrypt the file (at most 512 KiB)
+    C->>C: Encrypt the file (at most 512 KiB for voice and images, 2 MB for a sent file)
     C->>A: POST /files {conv, size}
     A->>D: Check membership, switch, monthly byte quota. Count size now.
     A-->>C: Signed PUT URL (2 minutes, exact length)
