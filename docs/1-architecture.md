@@ -98,6 +98,8 @@ sequenceDiagram
     end
 ```
 
+Read marks use the same socket. The reader's page sends `{t:"read", conv, upTo}`, the function stores the position, answers `readAck` and pushes `read` to the sender. A mark that is not answered within a second is sent again, at most three more times. The push to the sender is sent once, so a page that is looked at and still shows its newest message as unread asks for the position itself.
+
 What this shows:
 
 - The server stamps the authenticated sender and the sequence number. It never trusts a sender id from the client.
