@@ -36,7 +36,7 @@ flowchart LR
     T --> S["Run again with strong reads"]
 ```
 
-Sessions, epochs, vault records, messages and group keys are always read strongly. A run under eventual reads leaves nothing outside its commit, so throwing it away is free of side effects.
+Sessions, vault records, messages and group keys are always read strongly. A run under eventual reads leaves nothing outside its commit, so throwing it away is free of side effects.
 
 ## 3. Resending is always safe
 
@@ -105,12 +105,9 @@ flowchart LR
     D0["Day 0<br/>message sent,<br/>file uploaded"] --> D30["Day 30<br/>retention ends:<br/>every read hides it"]
     D30 --> D32["Day 30 to 32<br/>DynamoDB TTL<br/>removes the row"]
     D32 --> D33["Day 33<br/>S3 lifecycle<br/>removes the file"]
-    D33 --> D37["Day 37 after the<br/>epoch was made<br/>constant destroyed:<br/>any copy is unreadable"]
 ```
 
 - **Reads never trust TTL.** DynamoDB's TTL can delete up to about 48 hours late, so every read filters out anything older than the retention period itself.
-- **Crypto-erase.** A message is sealed under the chat key **and** a weekly epoch constant held by the server. The constant is destroyed 37 days after it was made. From then on, nothing can open those messages, wherever a copy may be.
-- **Wipes are immediate.** An administrator can destroy all message epochs or all favourite epochs at once. Rows stay with their metadata until retention ends, but nothing can open them. Every client is told to drop readable text of destroyed epochs from memory.
 - **No backups, on purpose.** Point-in-time recovery, backups, exports and streams are off for every table and versioning is off for the bucket, so a restore can never bring wiped text back. Guard tests enforce it.
 - **Wipe everything** bumps a generation number first, so any session from before is dead on whichever instance receives it, and is retried until it completes. Until then the server refuses every call.
 

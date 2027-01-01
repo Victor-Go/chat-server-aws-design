@@ -81,8 +81,8 @@ sequenceDiagram
     participant E as DynamoDB ephemeral
     participant B as Recipient browser
 
-    A->>A: Encrypt text with chat key and week's epoch constant
-    A->>G: {t:"send", conv, clientMsgId, epoch, ct}
+    A->>A: Encrypt text
+    A->>G: {t:"send", conv, clientMsgId, ct}
     G->>F: $default frame
     F->>E: Check session is live (strong read)
     F->>D: Read membership, counter, monthly count
